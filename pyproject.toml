@@ -12,6 +12,7 @@ dependencies = [
   "openml>=0.14",
   "pyyaml>=6.0",
   "matplotlib>=3.7",
+  "tabulate>=0.9",  # pandas to_markdown in the figure scripts
 ]
 
 [project.optional-dependencies]

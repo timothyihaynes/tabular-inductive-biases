@@ -127,3 +127,38 @@ def test_paired_model_test_reports_interval_and_wins():
     r = t.iloc[0]
     assert r.wins == 6 and r.n_datasets == 6
     assert abs(r.mean_diff - 0.02) < 1e-12 and r.lo <= r.mean_diff <= r.hi
+
+
+def test_figures_shift_script(tmp_path):
+    """The Experiment 2 figure script runs end to end on a small fake results file."""
+    import runpy
+    import sys
+    from pathlib import Path
+
+    rng = np.random.default_rng(0)
+    rows = []
+    for ds in [f"d{i}" for i in range(6)]:
+        for r in range(2):
+            for shift in ["pc1", "feature"]:
+                for n_src in [300, 1000]:
+                    for k in [0, 10, 100]:
+                        for m in ["rf", "xgb", "mlp", "tabpfn"]:
+                            acc = 0.7 + 0.0005 * k + rng.normal(0, 0.02)
+                            rows.append(dict(dataset=ds, repeat=r, shift=shift,
+                                             n_source=n_src, k=k, model=m, acc=acc,
+                                             auc=acc + 0.05, logloss=1 - acc,
+                                             seconds=0.1, degenerate=False))
+    csv = tmp_path / "shift.csv"
+    pd.DataFrame(rows).to_csv(csv, index=False)
+    out = tmp_path / "figs"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "figures_shift.py"
+    old = sys.argv
+    sys.argv = [str(script), str(csv), str(out)]
+    try:
+        runpy.run_path(str(script), run_name="__main__")
+    finally:
+        sys.argv = old
+    for f in ["fig1_gain_vs_k.png", "fig2_k0_accuracy.png", "fig3_primary_by_dataset.png"]:
+        assert (out / f).exists()
+    md = (out / "tables.md").read_text()
+    assert "Primary tests" in md and "p_holm" in md
