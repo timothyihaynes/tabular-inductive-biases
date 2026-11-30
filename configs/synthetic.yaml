@@ -9,4 +9,4 @@ n_test: 2000
 train_sizes: [100, 300, 1000, 3000]
 models: [rf, xgb, mlp, tabpfn]
 device: mps            # Apple GPU: ~5x faster TabPFN at n = 3000. Use "cpu" elsewhere; keep one device per results file.
-synthetic: {d: 10, k_informative: 3, temperature: 0.25}
+synthetic: {d: 10, k_informative: 3, n_steps: 3, freq_range: [1.0, 2.0], bayes_acc: 0.85}   # every function: balanced classes, Bayes accuracy 0.85 (see src/tib/synthetic.py)

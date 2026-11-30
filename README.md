@@ -51,6 +51,7 @@ python -m tib.run --config configs/nsweep.yaml      # experiment 1
 python -m tib.run --config configs/shift.yaml       # experiment 2
 python -m tib.run --config configs/synthetic.yaml   # experiment 3
 python -m tib.analysis results/nsweep.csv           # table and figure
+python scripts/figures_synthetic.py results/synthetic.csv   # experiment 3 tests, figures
 ```
 
 Results are appended row by row to `results/<name>.csv`. A rerun skips rows

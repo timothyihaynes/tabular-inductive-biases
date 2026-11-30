@@ -162,3 +162,24 @@ def test_figures_shift_script(tmp_path):
         assert (out / f).exists()
     md = (out / "tables.md").read_text()
     assert "Primary tests" in md and "p_holm" in md
+
+
+def test_synthetic_cells_are_calibrated():
+    # Every function: balanced-ish classes and the same Bayes accuracy in all 4 cells,
+    # and the smooth functions differ across seeds (not one fixed sine).
+    import numpy as np
+    accs, ys = [], []
+    for seed in range(2):
+        for cell in synthetic.CELLS:
+            c, T = synthetic.calibrate(seed, cell["smooth"], 6, 2, 3, (1.0, 2.0), 0.85)
+            ds = synthetic.make_synthetic(20000, d=6, k_informative=2, seed=seed, **cell)
+            Q, cs, cj = synthetic._ground_truth(seed, 6, 2, 3, (1.0, 2.0))
+            Z = ds.X @ Q if cell["oblique"] else ds.X
+            p = 1 / (1 + np.exp(-(synthetic._g(Z, cell["smooth"], cs, cj) - c) / T))
+            accs.append(np.maximum(p, 1 - p).mean())
+            ys.append(ds.y.mean())
+    assert np.allclose(accs, 0.85, atol=0.01)
+    assert all(0.25 < y < 0.75 for y in ys)
+    a = synthetic._ground_truth(0, 6, 2, 3, (1.0, 2.0))[1]
+    b = synthetic._ground_truth(1, 6, 2, 3, (1.0, 2.0))[1]
+    assert a != b
