@@ -78,3 +78,14 @@ The larger of the two effect sizes answers the project question: is the tree
 advantage about sharp jumps or about axis alignment? Report as effect sizes:
 the same contrasts for XGBoost and the MLP, the interaction, and how each
 contrast changes with n.
+
+**Generator change, 2026-11-30, before any Experiment 3 run.** The tests above are
+unchanged. Two problems in `src/tib/synthetic.py` were fixed first: (a) the smooth
+component was the same sin(1.5u) for every `fn_seed`, so the smooth-axis cell had
+one ground-truth function, not ten; it now draws a frequency in [1, 2] and a phase
+per component. (b) The jumpy cells were much easier (Bayes accuracy 0.91 to 0.97 vs
+0.84) and often imbalanced (7% to 83% positives), which confounds jumpy-vs-smooth
+with easy-vs-hard. Every function is now centred at its median (positives 34% to
+66% in the jumpy cells, 50% in the smooth ones) and its temperature is set so the
+Bayes accuracy is 0.85 in all four cells. Jumpy levels alternate in sign, so every
+threshold is a real jump.
