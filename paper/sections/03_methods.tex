@@ -1,0 +1,75 @@
+\section{Methods}
+\label{sec:methods}
+\budget{about 1.5 pages; draft by Thu Dec 3}
+
+\subsection{Models and preprocessing}
+\label{sec:models}
+\begin{outline}
+  \item Four models, fixed hyperparameters, no per-dataset tuning (a deliberate small-$n$ choice and a limitation; Grinsztajn et al.\ tune heavily). Source: \texttt{src/tib/models.py}.
+    \begin{itemize}
+      \item RF \citep{breiman2001random}: 500 trees, scikit-learn defaults \citep{pedregosa2011scikit}.
+      \item \xgb{} \citep{chen2016xgboost}: 400 trees, learning rate 0.05, depth 6, subsample 0.8, colsample 0.8.
+      \item MLP: 3 hidden layers of 256, Adam ($10^{-3}$), $L_2 = 10^{-4}$, batch 128, early stopping on a 15\% split (turned off when $n<60$ or the minority class has $<20$ rows). Untuned, so it is a weak baseline; say so.
+      \item TabPFN: \texttt{tabpfn} package \todo{confirm exact package and model version; the coordinator notes say tabpfn 10.0.0, and the code comment says v2}, default settings, Apple MPS device.
+    \end{itemize}
+  \item Preprocessing for every model: Gaussian quantile transform, then standardization, fit on the training rows. Trees are invariant to monotone per-feature maps, so this does not change tree results on unperturbed data, and it gives rotation and smoothing one common representation.
+\end{outline}
+
+\subsection{Datasets}
+\label{sec:data}
+\begin{outline}
+  \item 8 binary classification datasets from the Grinsztajn numerical classification suite (OpenML suite 337; \citealp{vanschoren2014openml}): heloc, eye\_movements, pol, bank-marketing, MagicTelescope, house\_16H, credit, electricity. Chosen so each has enough rows for $n=3000$ plus the test set and $d$ small enough for TabPFN with added noise features.
+  \item \textbf{Table 1} (small): dataset, $d$, total rows. \todo{fill $d$ and $N$ from \texttt{scripts/list\_datasets.py}}
+  \item \textbf{Leak:} in eye\_movements, \texttt{lineNo} is a row index and labels come in blocks along it, so a random split leaks the label (1-NN on \texttt{lineNo} alone: 0.71 accuracy vs 0.50 chance). We drop it. \todo{optional check: does eye\_movements have another position-like feature? \texttt{scripts/check\_single\_feature.py}}
+\end{outline}
+
+\subsection{Experiment 1: the three diagnostics across training size}
+\label{sec:exp1-design}
+\begin{outline}
+  \item $n \in \{100, 300, 1000, 3000\}$, 10 paired subsamples per (dataset, $n$), 2{,}000 test rows. Config: \texttt{configs/nsweep.yaml}.
+  \item Perturbations, after \citet[Sec.~5]{grinsztajn2022tree}:
+    \begin{itemize}
+      \item \emph{Smoothing} (irregularity): replace training labels by Nadaraya--Watson smoothed labels with a Gaussian kernel, bandwidth $h = \ell \cdot \mathrm{median}$ pairwise distance, $\ell \in \{0.2, 0.4, 0.8\}$, thresholded at $1/2$. The relative bandwidth and the threshold are our choices; state them. Kernel smoothing links to the kernel regression lecture.
+      \item \emph{Uninformative features}: add $0.5d$ or $1.0d$ i.i.d.\ $\mathcal{N}(0,1)$ features; or drop the 25\% or 50\% least important features by RF impurity importance.
+      \item \emph{Rotation} (orientation): multiply standardized features by a Haar-random orthogonal $Q$ (QR with sign correction).
+    \end{itemize}
+  \item Report each perturbation as the change in test accuracy from the unperturbed fit on the same subsample.
+  \item Also report the share of training labels each smoothing level flips (it grows with $n$; \cref{fig:exp1-flips}), since a fixed $\ell$ is not a fixed amount of damage.
+\end{outline}
+
+\subsection{Experiment 2: covariate shift and $k$-shot adaptation}
+\label{sec:exp2-design}
+\begin{outline}
+  \item Split each dataset along a direction $s$: \emph{pc1} (first principal component, oblique) or \emph{feature} (one random original feature, axis-aligned). Source $=$ rows with $s$ below its 60th percentile, target $=$ the rest. Config: \texttt{configs/shift.yaml}.
+  \item Train on $n_{\text{source}} \in \{300, 1000\}$ source rows; test on 1{,}000 target rows. Then add $k \in \{10, 30, 100, 300\}$ labelled target rows and refit. For TabPFN this is in-context learning (the rows join the context); trees and the MLP are retrained.
+  \item \emph{Adaptation gain} $=$ accuracy at $k$ minus at $k=0$, in the same (dataset, repeat, shift, $n_{\text{source}}$) cell.
+  \item Hypothesis (fixed before the run): TabPFN gains more than RF at $k=100$.
+  \item 6{,}392 of 6{,}400 rows non-degenerate; 2 cells missing (pol, $k=300$, target pool too small).
+\end{outline}
+
+\subsection{Experiment 3: synthetic $2\times2$ design}
+\label{sec:exp3-design}
+\begin{outline}
+  \item $x \sim \mathcal{N}(0, I_{10})$, $P(y=1 \mid x) = \sigma\big((g(x) - c)/\tau\big)$, with $g$ a sum of $k=3$ one-dimensional components. Config: \texttt{configs/synthetic.yaml}, code: \texttt{src/tib/synthetic.py}.
+  \item Factor 1, \emph{smoothness}: each component is $\sin(f u + \phi)$ with $f \sim U[1,2]$ and random phase (smooth), or a step function with 3 random thresholds and alternating $\pm1$ levels (jumpy).
+  \item Factor 2, \emph{orientation}: components act on $x_1, \dots, x_3$ (axis-aligned; 7 noise features) or on $z = xQ$ for a random rotation $Q$ (oblique; every feature carries signal).
+  \item Calibration: $c$ is the median of $g$ (classes balanced: 34--66\% positives in jumpy cells, 50\% in smooth) and $\tau$ is set so the Bayes accuracy is exactly 0.85 in every cell. This removes the easy-vs-hard confound of an earlier version (Bayes accuracy 0.91--0.97 in jumpy cells); say the generator was fixed before any Exp.~3 run.
+  \item 10 ground-truth functions (\texttt{fn\_seed}, the replication unit) shared by all four cells, 3 repeats, $n \in \{100, \dots, 3000\}$, 2{,}000 test rows.
+  \item Define $G(\text{cell}) = \text{acc}_{\text{RF}} - \text{acc}_{\text{TabPFN}}$, averaged over repeats and $n$. Contrasts:
+    \begin{align*}
+      \text{Orientation} &= \tfrac12[G(\text{ax,sm}) + G(\text{ax,ju})] - \tfrac12[G(\text{ob,sm}) + G(\text{ob,ju})],\\
+      \text{Smoothness} &= \tfrac12[G(\text{ju,ax}) + G(\text{ju,ob})] - \tfrac12[G(\text{sm,ax}) + G(\text{sm,ob})].
+    \end{align*}
+    Hypotheses: both positive. Interaction $= [G(\text{ju,ax}) - G(\text{sm,ax})] - [G(\text{ju,ob}) - G(\text{sm,ob})]$.
+\end{outline}
+
+\subsection{Statistical protocol}
+\label{sec:stats}
+\begin{outline}
+  \item Metric: test accuracy; AUC, log loss and Brier score in the appendix.
+  \item Average repeats within each replication unit (dataset, or function in Exp.~3) first, so each test sees one number per unit.
+  \item Two-sided Wilcoxon signed-rank across units \citep{wilcoxon1945individual,demsar2006statistical}, Holm within each experiment's family \citep{holm1979simple}, $\alpha=0.05$. No correction across experiments (separate questions).
+  \item \textbf{Power limit, worth one displayed sentence:} with $N$ units the smallest possible $p$ is $2/2^N$ ($0.0078$ for $N=8$). Holm multiplies the smallest $p$ by the family size $m$, so with 8 datasets a family can reject only if $m \le 6$ and the effect has the same sign on every dataset. This is why each family is small (4, 4 and 2 tests), and why Exp.~3 uses 10 functions (smallest $p = 0.002$).
+  \item \textbf{Honest disclosure:} the Exp.~1 family (TabPFN $-$ RF at 4 values of $n$) was chosen after Exp.~1 had run; 12 tests had been planned, and none could pass Holm. RF was the natural reference before the results (it is the reference model in Grinsztajn et al.). Exp.~2 and 3 families were fixed in \texttt{docs/analysis\_plan.md} before those runs.
+  \item Everything else: mean difference with a 95\% $t$-interval across units, plus the count of units with the expected sign. No $p$-values.
+\end{outline}

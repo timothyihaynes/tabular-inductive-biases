@@ -1,0 +1,89 @@
+\documentclass{article} % For LaTeX2e
+\usepackage{iclr2026_conference,times}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{environ}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% ---------------------------------------------------------------------------
+% Drafting helpers. Set \showoutlinefalse to hide every outline box and TODO
+% once the prose is written; the build then shows only the paper.
+% ---------------------------------------------------------------------------
+\newif\ifshowoutline
+\showoutlinetrue
+\definecolor{outlinecol}{RGB}{30,70,140}
+\NewEnviron{outline}{%
+  \ifshowoutline
+    \par\smallskip
+    {\color{outlinecol}\small\sffamily
+     \noindent\textbf{[Outline]}
+     \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+       \BODY
+     \end{itemize}}%
+    \smallskip
+  \fi}
+\newcommand{\todo}[1]{\ifshowoutline{\color{red!70!black}\sffamily\small[TODO: #1]}\fi}
+\newcommand{\budget}[1]{\ifshowoutline{\color{gray}\sffamily\footnotesize(budget: #1)}\fi}
+
+% Short names used throughout.
+\newcommand{\tabpfn}{TabPFN}
+\newcommand{\xgb}{XGBoost}
+\newcommand{\pts}{\,pts}
+
+% TODO(title): working title; pick one before Dec 6.
+\title{Which Inductive Biases Matter at Small $n$? \\ Trees, MLPs and TabPFN on Tabular Data}
+
+\author{Timothy Haynes \\
+Department of Statistics\\
+University of California, Irvine\\
+% TODO(email): add your UCI email if you want it on the title page.
+}
+
+\iclrfinalcopy % Shows the author block (a class report is not anonymous).
+\begin{document}
+
+\maketitle
+% The ICLR style prints "Published as a conference paper at ICLR 2026" in the
+% header. Replace it with the course name. TODO(course): confirm STATS 295 vs
+% STATS 210 on Canvas.
+\lhead{STATS 295 Final Project, UC Irvine, Fall 2026}
+
+\begin{abstract}
+\begin{outline}
+  \item One paragraph, about 150--200 words. Write it last (Sun Dec 6).
+  \item Question: Grinsztajn et al.\ explain the tree advantage on tabular data with three inductive biases (irregular targets, uninformative features, orientation), on medium-sized data. TabPFN lacks two of them yet wins below about 1{,}000 rows. Which biases matter at small $n$?
+  \item Three experiments: (1) the three diagnostics across $n \in \{100, 300, 1000, 3000\}$ on 8 real datasets; (2) covariate shift with $k$-shot adaptation; (3) a synthetic $2\times2$ design separating smoothness from orientation.
+  \item Headline numbers: TabPFN $-$ RF $= +1.6, +2.1, +3.6$\pts{} at $n=300, 1000, 3000$ (8/8 datasets, Holm $p=0.031$), not significant at $n=100$. No differential $k$-shot gain (all Holm $p=1$). Synthetic: orientation contrast $+2.3$\pts{} $>$ smoothness $+1.4$\pts{} (both Holm $p=0.004$).
+  \item One-sentence takeaway (yours).
+\end{outline}
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_methods}
+\input{sections/04_results}
+\input{sections/05_discussion}
+
+\subsubsection*{Acknowledgments}
+\begin{outline}
+  \item Thank Dr.\ Zhou for suggesting the shift and $k$-shot experiment (Experiment 2). \todo{confirm name and title}
+  \item Individual project, so no contribution statement is needed (the syllabus asks for one only from groups).
+  \item State that Claude was used to help with code and \LaTeX{} if the course policy asks for a disclosure. \todo{check course AI policy}
+\end{outline}
+
+\bibliography{references}
+\bibliographystyle{iclr2026_conference}
+
+\appendix
+\input{sections/A_appendix}
+
+\end{document}

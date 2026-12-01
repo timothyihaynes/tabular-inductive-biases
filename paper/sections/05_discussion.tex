@@ -1,0 +1,28 @@
+\section{Discussion}
+\label{sec:discussion}
+\budget{about 0.75--1 page; draft by Sat Dec 5}
+
+\begin{outline}
+  \item \textbf{Answer the title question directly.} At small $n$ (100--3000 rows here), which of the three biases matters?
+    \begin{itemize}
+      \item Irregularity (i): smoothing hurts more as $n$ grows, and hurts TabPFN most; at $n=100$ every model loses under $1$\pts{} at $\ell = 0.2$. Bias (i) is a large-$n$ effect.
+      \item Uninformative features (ii): TabPFN is the most robust model, so (ii) is not what separates trees from TabPFN. It does separate trees from the MLP. Connect to \citet{ng2004feature}.
+      \item Orientation (iii): the clearest signal. Trees lose under rotation on real data (mostly pol), and on synthetic data the gap moves toward RF most on axis-aligned targets.
+    \end{itemize}
+  \item \textbf{Your discussant Q2, answered.} The jumpy-vs-smooth effect is mostly an oblique-cell effect (interaction $-3.1$). On axis-aligned targets the gap barely depends on jumps ($-2.2$ vs $-2.4$). So ``trees handle sharp jumps'' is largely ``trees handle axis-aligned structure.'' Hedge: one generator, $d=10$, $k=3$.
+  \item \textbf{Your discussant Q3, answered.} TabPFN lacks two biases yet wins at every $n$ we tried, and its lead grows to $n=3000$. A possible reading: a prior that already contains axis-aligned and irregular functions (SCMs with tree-like mechanisms) lets TabPFN get part of the benefit without a hard-coded bias. Mark this as interpretation, not a finding.
+  \item \textbf{Exp.~2 null.} Possible reasons: $k = 100$ is a small share of a 300--1000-row context; trees retrain cheaply, so ``adaptation'' is not a disadvantage for them; 8 datasets give little power (smallest detectable effect discussion). Do not over-interpret.
+  \item \textbf{Course connection} (one paragraph max): TabPFN as an amortized posterior predictive; misspecification of the prior plays the role of bias from an incomplete model; per-dataset CV tuning (ridge $\lambda$) vs no tuning.
+  \item \textbf{Limitations} (a short bulleted paragraph is fine):
+    \begin{itemize}
+      \item 8 datasets: low power, and the smallest Wilcoxon $p$ is $0.0078$; the Exp.~1 test family was chosen after the results.
+      \item Untuned models; the MLP in particular is a weak baseline, so MLP gaps are upper bounds.
+      \item Only binary, numerical, balanced-ish data from one benchmark suite (Grinsztajn's filters, your Q1).
+      \item eye\_movements leak: \texttt{lineNo} dropped; other position-like features not ruled out \todo{update if the optional check is run}.
+      \item Exp.~3 ceiling: TabPFN is within 0.4\pts{} of Bayes accuracy on axis cells at $n=3000$, so trends with $n$ are partly a ceiling effect.
+      \item One synthetic generator; one TabPFN version.
+      \item Compute: TabPFN took about $20\times$ the fit time of RF in Exp.~2.
+    \end{itemize}
+  \item \textbf{Future work} (two sentences): tuned baselines; TabPFN v1 vs v2 tokenization on the rotation test (\texttt{tabpfn\_v1} is already in \texttt{models.py}); more datasets to make Exp.~2 informative.
+  \item \textbf{Closing sentence} (yours).
+\end{outline}

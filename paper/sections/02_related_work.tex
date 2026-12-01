@@ -1,0 +1,13 @@
+\section{Background and related work}
+\label{sec:related}
+\budget{about 0.75--1 page; draft by Sat Dec 5}
+
+\begin{outline}
+  \item \textbf{Trees vs deep learning on tables.} \citet{grinsztajn2022tree}: benchmark (45 datasets, $\le 10{,}000$ training rows, no missing values, balanced classes, ``not too easy''), the three diagnostics, and their conclusion. Related benchmarks: \citet{shwartzziv2022tabular}, \citet{gorishniy2021revisiting} (FT-Transformer, ResNet baselines), \citet{mcelfresh2023neural} (the NN-vs-GBDT gap is often small; GBDTs handle irregular, skewed or heavy-tailed features better; TabPFN is strong on small data). Your discussant Question 1: their filters limit how far the conclusion generalizes.
+  \item \textbf{Rotation invariance.} \citet{ng2004feature}: rotationally invariant learners need sample size growing linearly in the number of irrelevant features; L1/axis-aligned methods only logarithmically. This is the theory behind bias (iii) and links to the ridge/lasso lecture.
+  \item \textbf{Prior-data fitted networks.} \citet{muller2022transformers} (PFNs); TabPFN v1 \citep{hollmann2023tabpfn}: SCM + BNN prior, rows as tokens, no positional encoding over rows, quadratic in $n$; TabPFN v2 \citep{hollmann2025accurate}: per-cell tokens with alternating row/column attention, scales to 10k rows. State which version we use (\cref{sec:models}) and why its tokenization matters for the rotation test.
+  \item \textbf{In-context learning.} \citet{garg2022can}: transformers learn function classes in context. Motivates Exp.~2: TabPFN ``adapts'' by putting target rows in its context, with no gradient step.
+  \item \textbf{Dataset shift.} \citet{quinonero2009dataset}: covariate shift. Our shift is a split along a direction in feature space (\cref{sec:exp2-design}).
+  \item \textbf{Statistical comparison of classifiers.} \citet{demsar2006statistical}: Wilcoxon signed-rank across datasets; Holm correction \citep{holm1979simple}; \citet{wilcoxon1945individual}.
+  \item \textbf{Gap this paper fills}, one sentence: prior work measures the biases at a fixed (medium) $n$ and does not separate jumps from axis alignment.
+\end{outline}
