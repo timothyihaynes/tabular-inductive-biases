@@ -1,11 +1,11 @@
 \section{Introduction}
 \label{sec:intro}
-\budget{about 1 page; draft by Sat Dec 5}
+\budget{about 0.9 page; draft by Sat Dec 5}
 
 \begin{outline}
   \item \textbf{Para 1, the puzzle.} Tree ensembles still beat deep nets on medium-sized tabular benchmarks \citep{grinsztajn2022tree,shwartzziv2022tabular}. \citet{grinsztajn2022tree} attribute this to three inductive biases: trees (i) fit irregular, non-smooth targets, (ii) are robust to uninformative features, and (iii) depend on the feature orientation (not rotation-invariant), whereas MLPs are rotation-invariant \citep{ng2004feature}.
   \item \textbf{Para 2, the tension.} TabPFN \citep{hollmann2023tabpfn,hollmann2025accurate} is a transformer pre-trained on synthetic data that approximates the posterior predictive in one forward pass. It is not a tree, it mixes features inside each token, yet it beats tuned GBDTs below about 1{,}000 rows. Your discussant Question 3: do the three biases depend on $n$?
-  \item \textbf{Para 3, what we do.} Three experiments, each with a small pre-registered family of tests (\cref{sec:stats}):
+  \item \textbf{Para 3, what we do.} Three experiments, each with a small, fixed family of tests (\cref{sec:stats}):
     \begin{itemize}
       \item Exp.~1: rerun the three diagnostics of \citet{grinsztajn2022tree} at $n \in \{100, 300, 1000, 3000\}$ on 8 datasets, for RF, \xgb{}, an MLP and TabPFN.
       \item Exp.~2: covariate shift (oblique vs axis-aligned) and $k$-shot adaptation, since TabPFN adapts by adding rows to its context.
