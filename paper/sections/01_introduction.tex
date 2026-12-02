@@ -1,0 +1,22 @@
+\section{Introduction}
+\label{sec:intro}
+\budget{about 0.9 page; draft by Sat Dec 5}
+
+\begin{outline}
+  \item \textbf{Para 1, the puzzle.} Tree ensembles still beat deep nets on medium-sized tabular benchmarks \citep{grinsztajn2022tree,shwartzziv2022tabular}. \citet{grinsztajn2022tree} attribute this to three inductive biases: trees (i) fit irregular, non-smooth targets, (ii) are robust to uninformative features, and (iii) depend on the feature orientation (not rotation-invariant), whereas MLPs are rotation-invariant \citep{ng2004feature}.
+  \item \textbf{Para 2, the tension.} TabPFN \citep{hollmann2023tabpfn,hollmann2025accurate} is a transformer pre-trained on synthetic data that approximates the posterior predictive in one forward pass. It is not a tree, it mixes features inside each token, yet it beats tuned GBDTs below about 1{,}000 rows. Your discussant Question 3: do the three biases depend on $n$?
+  \item \textbf{Para 3, what we do.} Three experiments, each with a small, fixed family of tests (\cref{sec:stats}):
+    \begin{itemize}
+      \item Exp.~1: rerun the three diagnostics of \citet{grinsztajn2022tree} at $n \in \{100, 300, 1000, 3000\}$ on 8 datasets, for RF, \xgb{}, an MLP and TabPFN.
+      \item Exp.~2: covariate shift (oblique vs axis-aligned) and $k$-shot adaptation, since TabPFN adapts by adding rows to its context.
+      \item Exp.~3: a synthetic $2\times2$ design (smooth/jumpy $\times$ axis/oblique) with Bayes accuracy fixed at 0.85, to separate ``sharp jumps'' from ``axis alignment'' (your discussant Question 2).
+    \end{itemize}
+  \item \textbf{Para 4, contributions} (bulleted list in the paper is fine):
+    \begin{itemize}
+      \item TabPFN's lead over RF is significant at $n \ge 300$ and grows with $n$ ($+1.6 \to +3.6$\pts{}), while it is the model least hurt by added noise features and most hurt by label smoothing (\cref{sec:res-exp1}).
+      \item A null result: TabPFN does not adapt faster to shift than RF with 100 target labels (\cref{sec:res-exp2}).
+      \item On synthetic targets, orientation explains more of the tree-vs-TabPFN gap than smoothness ($+2.3$ vs $+1.4$\pts{}), with a strong negative interaction (\cref{sec:res-exp3}).
+      \item A careful statistical protocol for few-dataset comparisons (paired Wilcoxon + Holm, power limits stated up front).
+    \end{itemize}
+  \item \textbf{Course links to weave in} (pick one or two, do not list all): log loss as a proper scoring rule $\Rightarrow$ posterior predictive \citep{gneiting2007strictly}, like squared error $\Rightarrow$ conditional mean; attention as kernel regression with a learned kernel; ridge as MAP and CV-tuned $\lambda$ as the per-dataset tuning TabPFN removes.
+\end{outline}
